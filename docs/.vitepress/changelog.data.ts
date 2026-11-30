@@ -12,14 +12,19 @@ import MarkdownIt from 'markdown-it'
 import { defineLoader } from 'vitepress'
 import { parse } from 'yaml'
 
-interface Release {
+export interface Release {
   version: string
   date: string
   html: string
   source: string
 }
 
-declare const data: Release[]
+export interface ChangelogData {
+  zh: Release[]
+  en: Release[]
+}
+
+declare const data: ChangelogData
 export { data }
 
 const repository = 'https://github.com/uwuAOSP/changelog'
@@ -30,7 +35,27 @@ const local = process.env.UWU_CHANGELOG_DIR ? resolve(process.env.UWU_CHANGELOG_
 const markdown = new MarkdownIt({ html: false, linkify: true, breaks: true })
 markdown.linkify.set({ fuzzyLink: false, fuzzyEmail: false })
 
-async function readReleases(root: string) {
+async function readReleaseFile(root: string, version: string, file: 'zh-CN.md' | 'en.md'): Promise<Release> {
+  const path = `releases/${version}/${file}`
+  const contents = await readFile(join(root, path), 'utf8')
+  const frontmatter = contents.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
+  const metadata = frontmatter && parse(frontmatter[1])
+  const date = metadata?.date
+  if (metadata?.version !== version || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      new Date(`${date}T00:00:00Z`).toJSON()?.slice(0, 10) !== date) {
+    throw new Error(`Invalid version or date in ${path}`)
+  }
+
+  const body = contents.slice(frontmatter![0].length)
+    .replace(/<!--\s*SPDX-FileCopyrightText:[\s\S]*?-->/g, '')
+    .replace(/^重要的上游变更[：:][ \t]*$/m, '### 重要的上游变更')
+    .replace(/^(?:Notable|Important) upstream changes[：:][ \t]*$/im, '### Notable upstream changes')
+    .trim()
+
+  return { version, date, html: markdown.render(body), source: `${repository}/blob/${branch}/${path}` }
+}
+
+async function readReleases(root: string): Promise<ChangelogData> {
   const versions = (await readdir(join(root, 'releases'), { withFileTypes: true }))
     .filter(entry => entry.isDirectory() && /^\d+\.\d+\.\d+$/.test(entry.name) &&
       versionOrder.compare(entry.name, '17.0.100') > 0)
@@ -39,29 +64,21 @@ async function readReleases(root: string) {
 
   if (!versions.length) throw new Error('No changelog versions after 17.0.100')
 
-  return Promise.all(versions.map(async (version): Promise<Release> => {
-    const path = `releases/${version}/zh-CN.md`
-    const contents = await readFile(join(root, path), 'utf8')
-    const frontmatter = contents.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
-    const metadata = frontmatter && parse(frontmatter[1])
-    const date = metadata?.date
-    if (metadata?.version !== version || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-        new Date(`${date}T00:00:00Z`).toJSON()?.slice(0, 10) !== date) {
-      throw new Error(`Invalid version or date in ${path}`)
+  const zh = await Promise.all(versions.map(version => readReleaseFile(root, version, 'zh-CN.md')))
+  const en = await Promise.all(versions.map(async (version, index) => {
+    try {
+      return await readReleaseFile(root, version, 'en.md')
+    } catch {
+      return zh[index]
     }
-
-    const body = contents.slice(frontmatter![0].length)
-      .replace(/<!--\s*SPDX-FileCopyrightText:[\s\S]*?-->/g, '')
-      .replace(/^重要的上游变更[：:][ \t]*$/m, '### 重要的上游变更')
-      .trim()
-
-    return { version, date, html: markdown.render(body), source: `${repository}/blob/${branch}/${path}` }
   }))
+
+  return { zh, en }
 }
 
 export default defineLoader({
-  watch: local ? [`${local}/releases/*/zh-CN.md`] : [],
-  async load(): Promise<Release[]> {
+  watch: local ? [`${local}/releases/*/*.md`] : [],
+  async load(): Promise<ChangelogData> {
     if (local) return readReleases(local)
     const checkout = await mkdtemp(join(tmpdir(), 'uwuaosp-changelog-'))
     try {

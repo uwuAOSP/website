@@ -11,8 +11,22 @@ export default defineConfig({
   title: 'uwuAOSP',
   description: '基于 Android 的开源系统。',
   base: '/',
+  locales: {
+    root: {
+      label: '简体中文',
+      lang: 'zh-CN',
+      title: 'uwuAOSP',
+      description: '基于 Android 的开源系统。',
+    },
+    en: {
+      label: 'English',
+      lang: 'en-US',
+      title: 'uwuAOSP',
+      description: 'An open-source operating system based on Android.',
+    },
+  },
   markdown: {
-    codeCopyButtonTitle: '复制代码',
+    codeCopyButtonTitle: 'Copy',
     theme: { light: 'github-light', dark: 'github-dark-high-contrast' },
     languages: [{
       name: 'android.bp',

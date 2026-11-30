@@ -5,6 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { useData } from 'vitepress'
 import { MButton, MSearch } from 'material/vue'
 import openInNewIcon from '@material-design-icons/svg/outlined/open_in_new.svg?raw'
 import searchSubmitIcon from '@material-design-icons/svg/outlined/arrow_forward.svg?raw'
@@ -14,31 +15,40 @@ import mergeIcon from '@material-design-icons/svg/outlined/merge_type.svg?raw'
 import commitIcon from '@material-design-icons/svg/outlined/commit.svg?raw'
 import issueIcon from '@material-design-icons/svg/outlined/assignment.svg?raw'
 import closedIcon from '@material-design-icons/svg/outlined/task_alt.svg?raw'
+import { messages, resolveLocale } from './i18n'
 
-const activityTypes = {
-  release: { label: '发布版本', icon: releaseIcon },
-  merge: { label: '合并 PR', icon: mergeIcon },
-  push: { label: '推送提交', icon: commitIcon },
-  'issue-open': { label: '新建 Issue', icon: issueIcon },
-  'issue-close': { label: '关闭 Issue', icon: closedIcon },
+const { localeIndex } = useData()
+const locale = computed(() => resolveLocale(localeIndex.value))
+const t = computed(() => messages[locale.value].activity)
+const langTag = computed(() => messages[locale.value].langTag)
+
+const activityIcons = {
+  release: releaseIcon,
+  merge: mergeIcon,
+  push: commitIcon,
+  'issue-open': issueIcon,
+  'issue-close': closedIcon,
 }
+type Kind = keyof typeof activityIcons
 type Item = {
   id: string
   title: string
   href: string
   repository: string
-  kind: keyof typeof activityTypes
+  kind: Kind
   occurred_at: string
 }
 type Feed = { items: Item[]; previous: string | null; next: string | null }
 type Page = { direction: 'before' | 'after'; cursor: string } | null
+type ErrorKind = '' | 'page' | 'refresh' | 'load'
 
 const endpoint = (import.meta.env.VITE_ACTIVITY_API_URL as string | undefined) ??
   'https://uwuaosp-activity.uwuaosp-website.workers.dev/v1/activity'
 const submitIcon = searchSubmitIcon.replace('<svg ', '<svg fill="currentColor" ')
 const previousIcon = arrowBackIcon.replace('<svg ', '<svg fill="currentColor" ')
-const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long' })
-const timeFormat = new Intl.DateTimeFormat('zh-CN', { timeStyle: 'short' })
+const dateFormat = computed(() => new Intl.DateTimeFormat(langTag.value, { dateStyle: 'long' }))
+const timeFormat = computed(() => new Intl.DateTimeFormat(langTag.value, { timeStyle: 'short' }))
+
 const searchText = ref('')
 const query = ref('')
 const page = ref<Page>(null)
@@ -46,17 +56,24 @@ const previous = ref<string | null>(null)
 const next = ref<string | null>(null)
 const items = ref<Item[]>([])
 const loading = ref(false)
-const error = ref('')
+const errorKind = ref<ErrorKind>('')
 const loaded = ref(false)
 const main = ref<HTMLElement | null>(null)
 let pending: AbortController | undefined
 let timer: number | undefined
 let retry = () => { void load() }
 
+const errorMessage = computed(() => {
+  if (errorKind.value === 'page') return t.value.errorPage
+  if (errorKind.value === 'refresh') return t.value.errorRefresh
+  if (errorKind.value === 'load') return t.value.errorLoad
+  return ''
+})
+
 const groups = computed(() => {
   const days = new Map<string, Item[]>()
   for (const item of items.value) {
-    const day = dateFormat.format(new Date(item.occurred_at))
+    const day = dateFormat.value.format(new Date(item.occurred_at))
     if (!days.has(day)) days.set(day, [])
     days.get(day)!.push(item)
   }
@@ -101,7 +118,7 @@ async function load(target = page.value, options: { quiet?: boolean; navigate?: 
     next.value = data.next
     page.value = current
     loaded.value = true
-    error.value = ''
+    errorKind.value = ''
     if (navigate) {
       updateLocation(current, 'push')
       await nextTick()
@@ -113,8 +130,7 @@ async function load(target = page.value, options: { quiet?: boolean; navigate?: 
   } catch {
     if (!controller.signal.aborted) {
       retry = () => { void load(target, { navigate }) }
-      error.value = navigate ? '暂时无法加载该页。'
-        : items.value.length ? '暂时无法刷新，仍显示上次加载的动态。' : '暂时无法加载动态。'
+      errorKind.value = navigate ? 'page' : items.value.length ? 'refresh' : 'load'
     }
   } finally {
     if (pending === controller) {
@@ -139,7 +155,7 @@ function readLocation() {
   items.value = []
   previous.value = null
   next.value = null
-  error.value = ''
+  errorKind.value = ''
   loaded.value = false
   void load()
 }
@@ -181,24 +197,24 @@ onUnmounted(() => {
         v-model="searchText"
         full-width
         no-expand-on-focus
-        placeholder="搜索项目动态"
-        aria-label="搜索项目动态"
+        :placeholder="t.searchPlaceholder"
+        :aria-label="t.searchPlaceholder"
         :trailing-icon="submitIcon"
-        trailing-label="搜索"
+        :trailing-label="t.searchLabel"
         @change="submitSearch($event.detail.value)"
         @action="submitSearch()"
         @input="clearSearchIfEmpty"
       />
     </div>
 
-    <p v-if="!endpoint" class="activity-status">项目动态尚未接入。</p>
-    <p v-else-if="loading && !loaded" class="activity-status" role="status">正在加载动态…</p>
-    <div v-else-if="error" class="activity-status" role="status">
-      <p>{{ error }}</p>
-      <MButton variant="outlined" @click="retry()">重试</MButton>
+    <p v-if="!endpoint" class="activity-status">{{ t.notConfigured }}</p>
+    <p v-else-if="loading && !loaded" class="activity-status" role="status">{{ t.loading }}</p>
+    <div v-else-if="errorMessage" class="activity-status" role="status">
+      <p>{{ errorMessage }}</p>
+      <MButton variant="outlined" @click="retry()">{{ t.retry }}</MButton>
     </div>
     <p v-else-if="loaded && !items.length" class="activity-status" role="status">
-      {{ query ? '未找到匹配的动态。' : '暂无项目动态。' }}
+      {{ query ? t.emptySearch : t.empty }}
     </p>
 
     <section v-for="group in groups" :key="group.day" class="activity-day">
@@ -209,8 +225,8 @@ onUnmounted(() => {
             <span
               class="activity-type-icon"
               role="img"
-              :aria-label="activityTypes[item.kind].label"
-              v-html="activityTypes[item.kind].icon"
+              :aria-label="t.types[item.kind]"
+              v-html="activityIcons[item.kind]"
             />
             <div class="activity-item-body">
               <div class="activity-meta">
@@ -225,25 +241,25 @@ onUnmounted(() => {
       </ul>
     </section>
 
-    <nav v-if="previous || next || page" class="activity-controls" aria-label="动态分页">
+    <nav v-if="previous || next || page" class="activity-controls" :aria-label="t.paginationLabel">
       <MButton
         variant="outlined"
         :icon="previousIcon"
         :disabled="!previous || loading"
         @click="turnPage('after', previous)"
-      >较新</MButton>
+      >{{ t.newer }}</MButton>
       <MButton
         variant="outlined"
         :icon="submitIcon"
         icon-position="end"
         :disabled="!next || loading"
         @click="turnPage('before', next)"
-      >较旧</MButton>
+      >{{ t.older }}</MButton>
       <MButton
         v-if="page && !previous && !next && !loading"
         variant="text"
         @click="load(null, { navigate: true })"
-      >返回最新</MButton>
+      >{{ t.latest }}</MButton>
     </nav>
   </main>
 </template>

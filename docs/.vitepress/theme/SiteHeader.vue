@@ -4,26 +4,52 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { useData, withBase } from 'vitepress'
-import { MAppBar, MButton, MIconButton } from 'material/vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useData, useRouter, withBase } from 'vitepress'
+import { MAppBar, MButton, MIconButton, MMenu, MMenuItem } from 'material/vue'
 import lightIcon from '@material-design-icons/svg/outlined/light_mode.svg?raw'
 import darkIcon from '@material-design-icons/svg/outlined/dark_mode.svg?raw'
 import activityIcon from '@material-design-icons/svg/outlined/timeline.svg?raw'
+import translateIcon from '@material-design-icons/svg/outlined/translate.svg?raw'
+import expandMoreIcon from '@material-design-icons/svg/outlined/expand_more.svg?raw'
+import checkIcon from '@material-design-icons/svg/outlined/check.svg?raw'
 import menuIcon from '@material-design-icons/svg/outlined/menu.svg?raw'
 import closeIcon from '@material-design-icons/svg/outlined/close.svg?raw'
 import backIcon from './icons/expressive-back.svg?raw'
 import DocsNavigation from './DocsNavigation.vue'
+import { localeOptions, localePathFor, localizePath, messages, resolveLocale, type Locale } from './i18n'
 
-defineProps<{ home?: boolean; pageTitle?: string; back?: boolean; backHref?: string; docs?: boolean }>()
+const props = defineProps<{
+  home?: boolean
+  pageTitle?: string
+  back?: boolean
+  backHref?: string
+  hasParent?: boolean
+  docs?: boolean
+}>()
 
-const { page } = useData()
+const { page, localeIndex } = useData()
+const router = useRouter()
+const locale = computed(() => resolveLocale(localeIndex.value))
+const t = computed(() => messages[locale.value])
+const currentLocaleOption = computed(() =>
+  localeOptions.find(option => option.code === locale.value) ?? localeOptions[0],
+)
+const homeHref = computed(() => withBase(localizePath('/', locale.value)))
+const resolvedBackHref = computed(() => withBase(props.backHref ?? localizePath('/', locale.value)))
+const activityHref = computed(() => withBase(localizePath('/activity.html', locale.value)))
+
 const dark = ref(false)
 const drawer = ref<HTMLDialogElement | null>(null)
 const drawerOpen = ref(false)
+const localeMenu = ref<{ element?: HTMLElement & { hide?: () => void } } | null>(null)
+
 const lightModeIcon = lightIcon.replace('<svg ', '<svg fill="currentColor" ')
 const darkModeIcon = darkIcon.replace('<svg ', '<svg fill="currentColor" ')
 const closeButtonIcon = closeIcon.replace('<svg ', '<svg fill="currentColor" ')
+const checkMenuIcon = checkIcon.replace('<svg ', '<svg fill="currentColor" ')
+const emptyMenuIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"></svg>'
+
 let systemTheme: MediaQueryList | undefined
 let desktop: MediaQueryList | undefined
 
@@ -43,7 +69,25 @@ function closeOnDesktop(event: MediaQueryListEvent) {
   if (event.matches) closeDrawer()
 }
 
-watch(() => page.value.relativePath, closeDrawer)
+function switchToLocale(target: Locale) {
+  try { localStorage.setItem('uwu-locale', target) } catch {}
+  if (target === locale.value) return
+  const dest = withBase(localePathFor(page.value.relativePath, target))
+  closeDrawer()
+  void router.go(dest)
+}
+
+function onSelectLocale(event: Event) {
+  const value = (event as CustomEvent<{ value?: string }>).detail?.value
+  if (value && localeOptions.some(option => option.code === value)) {
+    switchToLocale(value as Locale)
+  }
+}
+
+watch(() => page.value.relativePath, () => {
+  closeDrawer()
+  localeMenu.value?.element?.hide?.()
+})
 
 function updateThemeColor() {
   const color = getComputedStyle(document.documentElement)
@@ -89,9 +133,9 @@ onUnmounted(() => {
       <template v-if="back" #leading>
         <a
           class="appbar-back"
-          :href="withBase(backHref ?? '/')"
-          :aria-label="backHref ? '返回上一级' : '返回首页'"
-          :title="backHref ? '返回上一级' : '返回首页'"
+          :href="resolvedBackHref"
+          :aria-label="hasParent ? t.header.backToParent : t.header.backToHome"
+          :title="hasParent ? t.header.backToParent : t.header.backToHome"
         >
           <span aria-hidden="true" v-html="backIcon" />
         </a>
@@ -99,23 +143,52 @@ onUnmounted(() => {
       <h1 v-if="home" class="appbar-title"><span class="brand-wordmark">uwuAOSP</span></h1>
       <div v-else class="appbar-page" :class="{ 'appbar-page--with-back': back }">
         <span v-if="back" class="brand-wordmark">uwuAOSP</span>
-        <a v-else class="brand-wordmark appbar-home" :href="withBase('/')">uwuAOSP</a>
+        <a v-else class="brand-wordmark appbar-home" :href="homeHref">uwuAOSP</a>
         <span class="appbar-page-title">{{ pageTitle }}</span>
       </div>
       <template #trailing>
         <a
           v-if="home"
           class="appbar-activity appbar-activity-link"
-          :href="withBase('/activity.html')"
+          :href="activityHref"
         >
           <span aria-hidden="true" v-html="activityIcon" />
-          项目动态
+          {{ t.header.activity }}
         </a>
+        <button
+          id="locale-menu-trigger"
+          type="button"
+          class="appbar-activity appbar-activity-link appbar-locale-trigger"
+          :class="{ 'docs-desktop-theme': docs }"
+          :aria-label="t.header.languageMenu"
+          :title="t.header.languageMenu"
+          aria-haspopup="menu"
+        >
+          <span aria-hidden="true" v-html="translateIcon" />
+          <span>{{ currentLocaleOption.short }}</span>
+          <span class="appbar-locale-caret" aria-hidden="true" v-html="expandMoreIcon" />
+        </button>
+        <MMenu
+          ref="localeMenu"
+          anchor="locale-menu-trigger"
+          position="bottom-end"
+          :offset="8"
+          :aria-label="t.header.languageMenu"
+          @select="onSelectLocale"
+        >
+          <MMenuItem
+            v-for="item in localeOptions"
+            :key="item.code"
+            :value="item.code"
+            :label="item.label"
+            :icon="item.code === locale ? checkMenuIcon : emptyMenuIcon"
+          />
+        </MMenu>
         <button
           v-if="docs"
           type="button"
           class="appbar-activity docs-menu-button"
-          aria-label="打开文档目录"
+          :aria-label="t.header.openDocsMenu"
           aria-haspopup="dialog"
           aria-controls="docs-drawer"
           :aria-expanded="drawerOpen"
@@ -125,7 +198,7 @@ onUnmounted(() => {
           :class="{ 'docs-desktop-theme': docs }"
           variant="outlined"
           :icon="dark ? lightModeIcon : darkModeIcon"
-          :aria-label="dark ? '切换到浅色模式' : '切换到深色模式'"
+          :aria-label="dark ? t.header.switchToLight : t.header.switchToDark"
           @click="toggleAppearance"
         />
       </template>
@@ -142,24 +215,51 @@ onUnmounted(() => {
   >
     <div class="docs-drawer-panel">
       <div class="docs-drawer-head">
-        <h2 id="docs-drawer-title">文档目录</h2>
-        <MIconButton :icon="closeButtonIcon" aria-label="关闭文档目录" autofocus @click="closeDrawer" />
+        <h2 id="docs-drawer-title">{{ t.header.docsMenuTitle }}</h2>
+        <MIconButton :icon="closeButtonIcon" :aria-label="t.header.closeDocsMenu" autofocus @click="closeDrawer" />
       </div>
       <div class="docs-drawer-scroll">
         <DocsNavigation @navigate="closeDrawer" />
       </div>
       <div class="docs-drawer-actions">
+        <div class="docs-drawer-locales" role="group" :aria-label="t.header.languageMenu">
+          <a
+            v-for="item in localeOptions"
+            :key="item.code"
+            class="drawer-locale-pill"
+            :class="{ 'drawer-locale-pill--active': item.code === locale }"
+            :href="withBase(localePathFor(page.relativePath, item.code))"
+            :aria-current="item.code === locale ? 'true' : undefined"
+            @click.prevent="switchToLocale(item.code)"
+          >{{ item.label }}</a>
+        </div>
         <MButton
           variant="outlined"
           :icon="dark ? lightModeIcon : darkModeIcon"
           @click="toggleAppearance"
-        >{{ dark ? '切换到浅色模式' : '切换到深色模式' }}</MButton>
+        >{{ dark ? t.header.switchToLight : t.header.switchToDark }}</MButton>
       </div>
     </div>
   </dialog>
 </template>
 
 <style scoped>
+.appbar-locale-trigger {
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  padding-inline: 12px 10px;
+}
+.appbar-locale-caret {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: -2px;
+}
+.appbar-locale-caret :deep(svg) {
+  width: 18px;
+  height: 18px;
+}
 .docs-menu-button {
   display: none;
   margin: 0;
@@ -195,9 +295,35 @@ onUnmounted(() => {
 .docs-drawer-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .docs-drawer-actions {
   display: flex;
-  justify-content: center;
-  padding: 12px 8px max(12px, env(safe-area-inset-bottom, 0px));
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px max(12px, env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--mtrl-sys-color-outline-variant);
+}
+.docs-drawer-locales {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.drawer-locale-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mtrl-sys-color-on-surface-variant);
+  text-decoration: none;
+}
+.drawer-locale-pill--active {
+  border-color: transparent;
+  background: var(--mtrl-sys-color-secondary-container);
+  color: var(--mtrl-sys-color-on-secondary-container);
 }
 :global(html:has(.docs-drawer[open])) { overflow: hidden; }
 @media (width <= 900px) {

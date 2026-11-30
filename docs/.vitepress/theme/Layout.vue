@@ -12,23 +12,36 @@ import HomePage from './HomePage.vue'
 import DocPage from './DocPage.vue'
 import DocsNavigation from './DocsNavigation.vue'
 import SiteHeader from './SiteHeader.vue'
+import { localizePath, messages, resolveLocale } from './i18n'
 
-const { page, frontmatter } = useData()
-const docs = computed(() => /^(building|project-docs)\//.test(page.value.relativePath ?? ''))
+const { page, frontmatter, localeIndex } = useData()
+const locale = computed(() => resolveLocale(localeIndex.value))
+const t = computed(() => messages[locale.value])
+const canonicalPath = computed(() => (page.value.relativePath ?? '').replace(/^en\//, ''))
+const isHome = computed(() => canonicalPath.value === 'index.md')
+const isActivity = computed(() => canonicalPath.value === 'activity.md')
+const isChangelog = computed(() => canonicalPath.value === 'changelog.md')
+const docs = computed(() => /^(building|project-docs)\//.test(canonicalPath.value))
+const backHref = computed(() =>
+  frontmatter.value.parent
+    ? localizePath(frontmatter.value.parent, locale.value)
+    : localizePath('/', locale.value),
+)
 </script>
 
 <template>
-  <HomePage v-if="page.relativePath === 'index.md'" />
+  <HomePage v-if="isHome" />
   <template v-else>
-    <a class="skip-link" href="#main">跳到主要内容</a>
+    <a class="skip-link" href="#main">{{ t.skipToContent }}</a>
     <SiteHeader
       :page-title="frontmatter.appBarTitle ?? page.title"
-      :back-href="frontmatter.parent"
+      :back-href="backHref"
+      :has-parent="Boolean(frontmatter.parent)"
       :docs="docs"
       back
     />
-    <ActivityPage v-if="page.relativePath === 'activity.md'" />
-    <ChangelogPage v-else-if="page.relativePath === 'changelog.md'" />
+    <ActivityPage v-if="isActivity" />
+    <ChangelogPage v-else-if="isChangelog" />
     <div v-else-if="docs" class="docs-layout">
       <aside class="docs-sidebar"><DocsNavigation /></aside>
       <DocPage />

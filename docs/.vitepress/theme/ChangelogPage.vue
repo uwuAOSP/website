@@ -4,12 +4,20 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useData } from 'vitepress'
 import openInNewIcon from '@material-design-icons/svg/outlined/open_in_new.svg?raw'
-import { data as releases } from '../changelog.data'
+import { data as changelogs } from '../changelog.data'
+import { messages, resolveLocale } from './i18n'
+
+const { localeIndex } = useData()
+const locale = computed(() => resolveLocale(localeIndex.value))
+const t = computed(() => messages[locale.value].changelog)
+const releases = computed(() => changelogs[locale.value])
 </script>
 
 <template>
-  <main id="main" class="changelog" tabindex="-1" aria-label="更新日志">
+  <main id="main" class="changelog" tabindex="-1" :aria-label="t.ariaLabel">
     <article
       v-for="release in releases"
       :id="`v${release.version}`"
@@ -24,7 +32,7 @@ import { data as releases } from '../changelog.data'
         <div class="release-meta">
           <time :datetime="release.date">{{ release.date }}</time>
           <a class="release-source" :href="release.source">
-            查看原文
+            {{ t.viewSource }}
             <span aria-hidden="true" v-html="openInNewIcon" />
           </a>
         </div>

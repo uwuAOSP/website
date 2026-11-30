@@ -112,6 +112,13 @@ m-button {
   white-space: nowrap;
 }
 .appbar-activity-link svg { width: 18px; height: 18px; }
+@media (max-width: 440px) {
+  .appbar-activity-link {
+    padding-inline: 10px 12px;
+    gap: 6px;
+    font-size: 13px;
+  }
+}
 @media (hover: hover) {
   .appbar-activity:hover { background: var(--mtrl-sys-color-surface-container-high); }
 }
