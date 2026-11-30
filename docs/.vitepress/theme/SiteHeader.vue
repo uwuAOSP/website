@@ -32,9 +32,6 @@ const { page, localeIndex } = useData()
 const router = useRouter()
 const locale = computed(() => resolveLocale(localeIndex.value))
 const t = computed(() => messages[locale.value])
-const currentLocaleOption = computed(() =>
-  localeOptions.find(option => option.code === locale.value) ?? localeOptions[0],
-)
 const homeHref = computed(() => withBase(localizePath('/', locale.value)))
 const resolvedBackHref = computed(() => withBase(props.backHref ?? localizePath('/', locale.value)))
 const activityHref = computed(() => withBase(localizePath('/activity.html', locale.value)))
@@ -165,7 +162,6 @@ onUnmounted(() => {
           aria-haspopup="menu"
         >
           <span aria-hidden="true" v-html="translateIcon" />
-          <span>{{ currentLocaleOption.short }}</span>
           <span class="appbar-locale-caret" aria-hidden="true" v-html="expandMoreIcon" />
         </button>
         <MMenu
@@ -249,16 +245,16 @@ onUnmounted(() => {
   background: transparent;
   cursor: pointer;
   font-family: inherit;
-  padding-inline: 12px 10px;
+  padding-inline: 8px 4px;
+  gap: 0;
 }
 .appbar-locale-caret {
   display: inline-flex;
   align-items: center;
-  margin-inline-start: -2px;
 }
 .appbar-locale-caret :deep(svg) {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 .docs-menu-button {
   display: none;

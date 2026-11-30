@@ -65,11 +65,6 @@ m-button {
 .appbar-home { text-decoration: none; }
 .appbar-page { display: inline-flex; align-items: baseline; gap: 12px; white-space: nowrap; }
 .appbar-page-title { color: var(--mtrl-sys-color-on-surface-variant); font-size: 16px; font-weight: 500; }
-@media (max-width: 360px) {
-  .appbar-page--with-back { gap: 8px; }
-  .appbar-page--with-back .brand-wordmark { font-size: 18px; }
-  .appbar-page--with-back .appbar-page-title { font-size: 14px; }
-}
 .appbar-back {
   display: grid;
   place-items: center;
@@ -113,6 +108,11 @@ m-button {
 }
 .appbar-activity-link svg { width: 18px; height: 18px; }
 @media (max-width: 440px) {
+  .appbar-page--with-back { gap: 6px; }
+  .appbar-page--with-back .brand-wordmark { font-size: 18px; }
+  .appbar-page--with-back .appbar-page-title { font-size: 14px; }
+  .appbar-back { width: 48px; }
+  .site-header.site-header--with-back { padding-inline-end: 12px; }
   .appbar-activity-link {
     padding-inline: 10px 12px;
     gap: 6px;
