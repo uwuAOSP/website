@@ -5,6 +5,7 @@
 
 import { defineConfig } from 'vitepress'
 import { brandThemeCss, lightSurface } from './brand'
+import { docSearchOptions } from './theme/docSearchOptions'
 
 export default defineConfig({
   lang: 'zh-CN',
@@ -23,6 +24,26 @@ export default defineConfig({
       lang: 'en-US',
       title: 'uwuAOSP',
       description: 'An open-source operating system based on Android.',
+    },
+  },
+  themeConfig: {
+    search: {
+      provider: 'local',
+      options: {
+        miniSearch: { options: docSearchOptions },
+        _render(source, env, md) {
+          if (!/^(en\/)?(project-docs|building)\//.test(env.relativePath) ||
+              env.relativePath === 'project-docs/en/background.md') return ''
+          const html = md.render(source, env)
+          if (env.frontmatter?.search === false) return ''
+          // VitePress indexes from the first heading. Our page title lives in
+          // the AppBar, so give introductory paragraphs a heading in the index.
+          const title = env.frontmatter?.title
+          return typeof title === 'string'
+            ? `<h1>${md.utils.escapeHtml(title)}<a href="#"></a></h1>\n${html}`
+            : html
+        },
+      },
     },
   },
   markdown: {

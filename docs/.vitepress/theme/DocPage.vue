@@ -4,8 +4,12 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useData } from 'vitepress'
-const { frontmatter } = useData()
+import DocSearch from './DocSearch.vue'
+
+const { frontmatter, page } = useData()
+const showSearch = computed(() => /^(en\/)?project-docs\/index\.md$/.test(page.value.relativePath))
 </script>
 
 <template>
@@ -15,6 +19,7 @@ const { frontmatter } = useData()
     tabindex="-1"
     :lang="frontmatter.contentLang"
   >
+    <DocSearch v-if="showSearch" />
     <Content />
   </main>
 </template>

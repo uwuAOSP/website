@@ -125,6 +125,13 @@ export const messages = {
         kernelTroubleshooting: '故障排查',
       },
     },
+    docSearch: {
+      label: '搜索文档',
+      loading: '正在加载搜索索引…',
+      empty: '未找到匹配的文档。',
+      error: '无法加载搜索，请刷新后重试。',
+      results: '文档搜索结果',
+    },
   },
   en: {
     langTag: 'en-US',
@@ -202,6 +209,13 @@ export const messages = {
         kernelConfig: 'Configuration Reference',
         kernelTroubleshooting: 'Troubleshooting',
       },
+    },
+    docSearch: {
+      label: 'Search documentation',
+      loading: 'Loading search index…',
+      empty: 'No matching documents.',
+      error: 'Unable to load search. Reload to try again.',
+      results: 'Documentation search results',
     },
   },
 } as const
