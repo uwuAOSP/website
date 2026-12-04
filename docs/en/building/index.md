@@ -50,5 +50,6 @@ meow otapackage
 
 ## Related Documentation
 
+- [Configure a device OTA update source](ota-json.md)
 - [Soong-only](soong-only.md)
 - [uwu_kernel](kernel/index.md)

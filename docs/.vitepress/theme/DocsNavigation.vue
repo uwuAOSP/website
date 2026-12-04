@@ -57,6 +57,7 @@ const groups = computed(() => [
     links: [
       { title: t.value.pages.buildingIndex, file: 'building/index.md' },
       { title: t.value.pages.bringup, file: 'building/bringup.md' },
+      { title: t.value.pages.otaJson, file: 'building/ota-json.md' },
       { title: t.value.pages.soongOnly, file: 'building/soong-only.md' },
     ],
   },
