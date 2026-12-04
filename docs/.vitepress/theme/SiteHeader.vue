@@ -81,6 +81,17 @@ function onSelectLocale(event: Event) {
   }
 }
 
+function syncLocaleMenuSelection() {
+  // md3.io's declarative menu items do not expose the selected state.
+  const rows = localeMenu.value?.element?.shadowRoot?.querySelectorAll('[part~="item"][data-id]')
+  for (const row of rows ?? []) {
+    const selected = row.getAttribute('data-id') === locale.value
+    row.setAttribute('role', 'menuitemradio')
+    row.setAttribute('aria-checked', String(selected))
+    row.part.toggle('current-locale', selected)
+  }
+}
+
 watch(() => page.value.relativePath, () => {
   closeDrawer()
   localeMenu.value?.element?.hide?.()
@@ -167,10 +178,12 @@ onUnmounted(() => {
           </button>
           <MMenu
             ref="localeMenu"
+            class="locale-menu"
             anchor="locale-menu-trigger"
             position="bottom-end"
             :offset="8"
             :aria-label="t.header.languageMenu"
+            @open="syncLocaleMenuSelection"
             @select="onSelectLocale"
           >
             <MMenuItem
@@ -329,6 +342,11 @@ onUnmounted(() => {
   border-color: transparent;
   background: var(--mtrl-sys-color-secondary-container);
   color: var(--mtrl-sys-color-on-secondary-container);
+}
+.locale-menu::part(current-locale) {
+  background-color: var(--mtrl-sys-color-secondary-container);
+  color: var(--mtrl-sys-color-on-secondary-container);
+  border-radius: 12px;
 }
 :global(html:has(.docs-drawer[open])) { overflow: hidden; }
 @media (width <= 900px) {
