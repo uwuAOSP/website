@@ -15,12 +15,29 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   --home-spatial: cubic-bezier(.2, .9, .3, 1.15);
+  --site-safe-top: env(safe-area-inset-top, 0px);
+  --site-safe-bottom: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 
 :root[data-theme-mode="light"] { color-scheme: light; }
 :root[data-theme-mode="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; }
+body {
+  margin: 0;
+  min-width: 320px;
+  padding: var(--site-safe-top) env(safe-area-inset-right, 0px)
+    var(--site-safe-bottom) env(safe-area-inset-left, 0px);
+}
+/* Paint behind the system gesture handle without putting controls there. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: auto 0 0;
+  height: env(safe-area-inset-bottom, 0px);
+  z-index: 6;
+  background: var(--mtrl-sys-color-surface);
+  pointer-events: none;
+}
 a { color: inherit; }
 pre, code { font-family: "JetBrains Mono Variable", "Noto Sans Mono CJK SC", ui-monospace, monospace; }
 svg { display: block; width: 24px; height: 24px; fill: currentColor; }
@@ -32,7 +49,7 @@ m-button {
 
 .skip-link {
   position: fixed;
-  top: 8px;
+  top: calc(8px + var(--site-safe-top));
   left: 16px;
   z-index: 10;
   padding: 12px 24px;
@@ -46,7 +63,7 @@ m-button {
 .site-shell { max-width: 1376px; margin-inline: auto; padding-inline: 40px; }
 .site-header {
   position: sticky;
-  top: 0;
+  top: var(--site-safe-top);
   z-index: 5;
   height: 88px;
   padding: 12px max(40px, calc((100% - 1296px) / 2)) 0;

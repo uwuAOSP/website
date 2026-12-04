@@ -284,7 +284,12 @@ onUnmounted(() => {
   overflow: hidden;
 }
 .docs-drawer::backdrop { background: color-mix(in srgb, var(--mtrl-sys-color-scrim) 32%, transparent); }
-.docs-drawer-panel { display: flex; flex-direction: column; height: 100%; }
+.docs-drawer-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
 .docs-drawer-head {
   display: flex;
   justify-content: space-between;
@@ -298,7 +303,7 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 12px 12px max(12px, env(safe-area-inset-bottom, 0px));
+  padding: 12px 12px calc(12px + var(--site-safe-bottom));
   border-top: 1px solid var(--mtrl-sys-color-outline-variant);
 }
 .docs-drawer-locales {

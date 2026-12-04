@@ -87,3 +87,4 @@ export const brandThemeCss = `
 :root[data-theme-mode="dark"] { ${dark} }
 `
 export const lightSurface = hex(createScheme(brandSeed).surface)
+export const darkSurface = hex(createScheme(brandSeed, { mode: 'dark' }).surface)

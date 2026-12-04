@@ -4,7 +4,7 @@
  */
 
 import { defineConfig } from 'vitepress'
-import { brandThemeCss, lightSurface } from './brand'
+import { brandThemeCss, darkSurface, lightSurface } from './brand'
 import { docSearchOptions } from './theme/docSearchOptions'
 
 export default defineConfig({
@@ -72,14 +72,18 @@ export default defineConfig({
     ssr: { noExternal: ['material'] },
   },
   head: [
+    ['meta', { name: 'viewport', content: 'width=device-width,initial-scale=1,viewport-fit=cover' }],
     ['meta', { name: 'theme-color', content: lightSurface }],
-    ['style', {}, brandThemeCss],
-    ['script', {}, `try {
-      const mode = localStorage.getItem('uwu-appearance');
+    ['script', {}, `{
+      let mode;
+      try { mode = localStorage.getItem('uwu-appearance'); } catch {}
       if (mode === 'light' || mode === 'dark') {
         document.documentElement.dataset.theme = 'uwu';
         document.documentElement.dataset.themeMode = mode;
       }
-    } catch {}`],
+      const dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.querySelector('meta[name="theme-color"]').content = dark ? '${darkSurface}' : '${lightSurface}';
+    }`],
+    ['style', {}, brandThemeCss],
   ],
 })
