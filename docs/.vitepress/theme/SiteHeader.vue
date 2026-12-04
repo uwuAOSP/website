@@ -144,59 +144,61 @@ onUnmounted(() => {
         <span class="appbar-page-title">{{ pageTitle }}</span>
       </div>
       <template #trailing>
-        <a
-          v-if="home"
-          class="appbar-activity appbar-activity-link"
-          :href="activityHref"
-        >
-          <span aria-hidden="true" v-html="activityIcon" />
-          {{ t.header.activity }}
-        </a>
-        <button
-          id="locale-menu-trigger"
-          type="button"
-          class="appbar-activity appbar-activity-link appbar-locale-trigger"
-          :class="{ 'docs-desktop-theme': docs }"
-          :aria-label="t.header.languageMenu"
-          :title="t.header.languageMenu"
-          aria-haspopup="menu"
-        >
-          <span aria-hidden="true" v-html="translateIcon" />
-          <span class="appbar-locale-caret" aria-hidden="true" v-html="expandMoreIcon" />
-        </button>
-        <MMenu
-          ref="localeMenu"
-          anchor="locale-menu-trigger"
-          position="bottom-end"
-          :offset="8"
-          :aria-label="t.header.languageMenu"
-          @select="onSelectLocale"
-        >
-          <MMenuItem
-            v-for="item in localeOptions"
-            :key="item.code"
-            :value="item.code"
-            :label="item.label"
-            :icon="item.code === locale ? checkMenuIcon : emptyMenuIcon"
+        <div class="appbar-actions">
+          <a
+            v-if="home"
+            class="appbar-activity appbar-activity-link"
+            :href="activityHref"
+          >
+            <span aria-hidden="true" v-html="activityIcon" />
+            {{ t.header.activity }}
+          </a>
+          <button
+            id="locale-menu-trigger"
+            type="button"
+            class="appbar-activity appbar-activity-link appbar-locale-trigger"
+            :class="{ 'docs-desktop-theme': docs }"
+            :aria-label="t.header.languageMenu"
+            :title="t.header.languageMenu"
+            aria-haspopup="menu"
+          >
+            <span aria-hidden="true" v-html="translateIcon" />
+            <span class="appbar-locale-caret" aria-hidden="true" v-html="expandMoreIcon" />
+          </button>
+          <MMenu
+            ref="localeMenu"
+            anchor="locale-menu-trigger"
+            position="bottom-end"
+            :offset="8"
+            :aria-label="t.header.languageMenu"
+            @select="onSelectLocale"
+          >
+            <MMenuItem
+              v-for="item in localeOptions"
+              :key="item.code"
+              :value="item.code"
+              :label="item.label"
+              :icon="item.code === locale ? checkMenuIcon : emptyMenuIcon"
+            />
+          </MMenu>
+          <button
+            v-if="docs"
+            type="button"
+            class="appbar-activity docs-menu-button"
+            :aria-label="t.header.openDocsMenu"
+            aria-haspopup="dialog"
+            aria-controls="docs-drawer"
+            :aria-expanded="drawerOpen"
+            @click="showDrawer"
+          ><span aria-hidden="true" v-html="menuIcon" /></button>
+          <MIconButton
+            :class="{ 'docs-desktop-theme': docs }"
+            variant="outlined"
+            :icon="dark ? lightModeIcon : darkModeIcon"
+            :aria-label="dark ? t.header.switchToLight : t.header.switchToDark"
+            @click="toggleAppearance"
           />
-        </MMenu>
-        <button
-          v-if="docs"
-          type="button"
-          class="appbar-activity docs-menu-button"
-          :aria-label="t.header.openDocsMenu"
-          aria-haspopup="dialog"
-          aria-controls="docs-drawer"
-          :aria-expanded="drawerOpen"
-          @click="showDrawer"
-        ><span aria-hidden="true" v-html="menuIcon" /></button>
-        <MIconButton
-          :class="{ 'docs-desktop-theme': docs }"
-          variant="outlined"
-          :icon="dark ? lightModeIcon : darkModeIcon"
-          :aria-label="dark ? t.header.switchToLight : t.header.switchToDark"
-          @click="toggleAppearance"
-        />
+        </div>
       </template>
     </MAppBar>
   </header>

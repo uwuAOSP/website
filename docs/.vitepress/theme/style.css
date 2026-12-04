@@ -61,6 +61,33 @@ m-button {
   --mtrl-sys-color-surface: transparent;
   --mtrl-sys-color-surface-container: transparent;
 }
+/* Match md3.io's shadow layout while the server-rendered slots are still flat. */
+.site-header m-app-bar:not(:defined) {
+  display: flex;
+  align-items: center;
+  padding-inline: 16px;
+}
+.site-header m-app-bar:not(:defined) > [slot="leading"] {
+  flex: none;
+  order: -1;
+  margin-inline-end: 24px;
+}
+.site-header m-app-bar:not(:defined) > :is(.appbar-title, .appbar-page) {
+  min-width: 0;
+  overflow: hidden;
+}
+.site-header m-app-bar:not(:defined) > .appbar-actions { margin-inline-start: auto; }
+.appbar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .site-header m-app-bar:not(:defined) { padding-inline: 12px; }
+  .site-header m-app-bar:not(:defined) > [slot="leading"] { margin-inline-end: 16px; }
+  .appbar-actions { gap: 4px; }
+}
 .appbar-title { margin: 0; font: inherit; }
 .appbar-home { text-decoration: none; }
 .appbar-page { display: inline-flex; align-items: baseline; gap: 12px; white-space: nowrap; }
