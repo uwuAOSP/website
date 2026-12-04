@@ -3,6 +3,9 @@ name: Deploy website to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    # The changelog lives in a separate repository and does not trigger push here.
+    - cron: '17,47 * * * *'
   workflow_dispatch:
 
 permissions:
