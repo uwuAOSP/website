@@ -3,10 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { commitActivity, commitSha, insertCommit } from './commits.js'
+
 const org = 'uwuAOSP'
 const kinds = ['release', 'merge', 'push', 'issue-open', 'issue-close']
 const repoName = /^[a-z0-9_.-]{1,100}$/i
-const sha = /^[a-f0-9]{40}$/
 const maxBodyBytes = 2 * 1024 * 1024
 const pageSize = 30
 const publicHeaders = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }
@@ -40,19 +41,26 @@ async function readBody(request) {
   return bytes
 }
 
-function activityFrom(event, payload, delivery) {
+function pushActivities(payload) {
+  if (payload.deleted || payload.ref !== `refs/heads/${payload.repository.default_branch}` ||
+      !commitSha.test(payload.after) || payload.after === '0'.repeat(40)) return []
+  const commits = Array.isArray(payload.commits) ? payload.commits : []
+  const rows = new Map()
+  const timestamp = new Date().toISOString()
+  for (const commit of commits) {
+    const row = commitActivity(payload.repository.id, commit?.id, commit?.message, timestamp)
+    if (row) rows.set(row[6], row)
+  }
+  if (!rows.has(payload.after) && payload.head_commit?.id === payload.after) {
+    const row = commitActivity(payload.repository.id, payload.after, payload.head_commit.message, timestamp)
+    if (row) rows.set(payload.after, row)
+  }
+  return [...rows.values()]
+}
+
+function activityFrom(event, payload) {
   let kind, key, title, path, date, revision
-  if (event === 'push') {
-    const commit = payload.head_commit
-    if (payload.deleted || payload.ref !== `refs/heads/${payload.repository.default_branch}` ||
-        !commit || !sha.test(payload.after) || commit.id !== payload.after) return
-    kind = 'push'
-    key = delivery
-    title = commit.message
-    path = `/commit/${payload.after}`
-    date = new Date().toISOString()
-    revision = payload.after
-  } else if (event === 'pull_request' && payload.action === 'closed' && payload.pull_request?.merged) {
+  if (event === 'pull_request' && payload.action === 'closed' && payload.pull_request?.merged) {
     const pr = payload.pull_request
     if (!Number.isSafeInteger(pr.number)) return
     kind = 'merge'
@@ -60,7 +68,7 @@ function activityFrom(event, payload, delivery) {
     title = pr.title
     path = `/pull/${pr.number}`
     date = pr.merged_at
-    revision = sha.test(pr.merge_commit_sha) ? pr.merge_commit_sha : null
+    revision = commitSha.test(pr.merge_commit_sha) ? pr.merge_commit_sha : null
   } else if (event === 'issues' && ['opened', 'closed'].includes(payload.action) && payload.issue) {
     const issue = payload.issue
     if (!Number.isSafeInteger(issue.number)) return
@@ -122,13 +130,15 @@ async function receive(request, env) {
     await env.DB.prepare('UPDATE repositories SET name = ? WHERE id = ?').bind(repo.name, repo.id).run()
   }
   if (payload.sender?.type === 'Bot' && event !== 'pull_request') return new Response(null, { status: 204 })
-  const activity = activityFrom(event, payload, delivery)
-  if (activity) {
+  const activity = event === 'push' ? pushActivities(payload) : [activityFrom(event, payload)].filter(Boolean)
+  if (activity.length) {
+    const insert = event === 'push' ? insertCommit : `INSERT INTO activity
+      (id, repository_id, kind, title, path, occurred_at, revision)
+      VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`
     await env.DB.batch([
       env.DB.prepare(`INSERT INTO repositories (id, name) VALUES (?, ?)
         ON CONFLICT(id) DO UPDATE SET name = excluded.name WHERE name <> excluded.name`).bind(repo.id, repo.name),
-      env.DB.prepare(`INSERT INTO activity (id, repository_id, kind, title, path, occurred_at, revision)
-        VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`).bind(...activity),
+      ...activity.map(row => env.DB.prepare(insert).bind(...row)),
     ])
   }
   return new Response(null, { status: 204 })

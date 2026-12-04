@@ -6,9 +6,13 @@
 import { execFileSync } from 'node:child_process'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { commitActivity, commitSha, insertCommit } from './commits.js'
 
-const output = process.argv[2]
-if (!output) throw new Error('Usage: node backfill.mjs <new output directory>')
+const [output, mode, ...extra] = process.argv.slice(2)
+if (!output || (mode && mode !== '--commits-only') || extra.length) {
+  throw new Error('Usage: node backfill.mjs <new output directory> [--commits-only]')
+}
+const commitsOnly = mode === '--commits-only'
 
 const org = 'uwuAOSP'
 const origin = 'https://api.github.com'
@@ -63,13 +67,48 @@ const repoStatement = {
 }
 const insert = `INSERT INTO activity (id, repository_id, kind, title, path, occurred_at, revision)
   SELECT ?, ?, ?, ?, ?, ?, NULLIF(?, '')`
-// Live push rows use the webhook delivery ID and time of receipt. Match nearby
-// pushes with the same head SHA without collapsing a later rollback to that SHA.
-const mergePushOverlap = ` WHERE NOT EXISTS (
-  SELECT 1 FROM activity WHERE repository_id = ? AND revision = ? AND kind = 'push'
-  AND id NOT LIKE '%:push:history-%'
-  AND ABS(unixepoch(occurred_at) - unixepoch(?)) <= 900
-)`
+const incomplete = []
+
+async function* compare(root, before, after) {
+  let next = url(`${root}/compare/${before}...${after}`, { per_page: '100', page: '1' })
+  while (next) {
+    const response = await request(next, true)
+    if (!response) throw new Error('comparison unavailable')
+    const data = await response.json()
+    if (!Array.isArray(data.commits)) throw new Error('expected a commit array')
+    yield* data.commits
+    const link = response.headers.get('link')?.match(/<([^>]+)>;\s*rel="next"/)?.[1]
+    next = link ? new URL(link) : null
+  }
+}
+
+async function collectPushes(repo, root, rows) {
+  if (!repo.default_branch) return
+  const ref = `refs/heads/${repo.default_branch}`
+  for await (const push of list(`${root}/activity`, { ref, time_period: 'quarter', direction: 'desc' }, true)) {
+    if (iso(push.timestamp) < since) break
+    if (!recent(push.timestamp) || push.ref !== ref ||
+        !['push', 'force_push', 'pr_merge'].includes(push.activity_type) ||
+        push.actor?.type === 'Bot' || !commitSha.test(push.after) || /^0+$/.test(push.after)) continue
+    if (push.before === push.after) continue
+    function addCommit(commit) {
+      const params = commitActivity(String(repo.id), commit.sha, commit.commit?.message, iso(push.timestamp))
+      if (params) rows.set(params[0], { sql: insertCommit, params })
+    }
+    if (commitSha.test(push.before) && !/^0+$/.test(push.before)) {
+      try {
+        for await (const commit of compare(root, push.before, push.after)) addCommit(commit)
+        continue
+      } catch (error) {
+        if (error.message !== 'comparison unavailable') throw error
+      }
+    }
+    // No reliable base (or GitHub no longer has it): don't import unrelated history.
+    incomplete.push({ repo: repo.name, before: push.before, after: push.after })
+    const head = await request(url(`${root}/commits/${push.after}`), true)
+    if (head) addCommit(await head.json())
+  }
+}
 
 async function collect(repo) {
   const root = `/repos/${org}/${encodeURIComponent(repo.name)}`
@@ -80,11 +119,15 @@ async function collect(repo) {
     const date = iso(timestamp)
     const id = `${repo.id}:${kind}:${key}`
     const params = [id, String(repo.id), kind, label, path, date, revision || '']
-    if (kind === 'push') params.push(String(repo.id), revision, date)
     rows.set(id, {
-      sql: insert + (kind === 'push' ? mergePushOverlap : '') + ' ON CONFLICT(id) DO NOTHING',
+      sql: insert + ' ON CONFLICT(id) DO NOTHING',
       params,
     })
+  }
+
+  if (commitsOnly) {
+    await collectPushes(repo, root, rows)
+    return rows
   }
 
   for await (const pr of list(`${root}/pulls`, { state: 'closed', sort: 'updated', direction: 'desc' })) {
@@ -111,17 +154,7 @@ async function collect(repo) {
       `/releases/tag/${encodeURIComponent(release.tag_name)}`, release.published_at)
   }
 
-  const ref = `refs/heads/${repo.default_branch}`
-  if (repo.default_branch) {
-    for await (const push of list(`${root}/activity`, { ref, time_period: 'quarter', direction: 'desc' }, true)) {
-      if (iso(push.timestamp) < since) break
-      if (!recent(push.timestamp) || push.ref !== ref || !['push', 'force_push'].includes(push.activity_type) ||
-          push.actor?.type === 'Bot' || !/^[a-f0-9]{40}$/.test(push.after)) continue
-      const commit = await request(url(`${root}/commits/${push.after}`), true)
-      const title = commit ? (await commit.json()).commit?.message : `推送 ${push.after.slice(0, 7)}`
-      add('push', `history-${push.id}`, title, `/commit/${push.after}`, push.timestamp, push.after)
-    }
-  }
+  await collectPushes(repo, root, rows)
   return rows
 }
 
@@ -150,4 +183,4 @@ for (let i = 0; i < records.length; i += 40) {
   const name = `${String(i / 40 + 1).padStart(4, '0')}.json`
   await writeFile(join(output, name), JSON.stringify(records.slice(i, i + 40)), { mode: 0o600 })
 }
-console.log(JSON.stringify({ from: since, until, counts: Object.fromEntries(counts), statements: records.length }))
+console.log(JSON.stringify({ from: since, until, counts: Object.fromEntries(counts), statements: records.length, incomplete }))
