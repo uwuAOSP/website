@@ -73,7 +73,7 @@ m-button {
   color: var(--mtrl-sys-color-on-surface-variant);
   border-radius: 999px;
 }
-.appbar-back span {
+.appbar-back-surface {
   display: grid;
   place-items: center;
   width: 40px;
@@ -83,7 +83,7 @@ m-button {
 }
 .appbar-back svg { width: 16px; height: 16px; }
 .appbar-back:focus-visible { outline: 2px solid var(--mtrl-sys-color-primary); outline-offset: -2px; }
-.appbar-back:active span {
+.appbar-back:active .appbar-back-surface {
   background: color-mix(in srgb, var(--mtrl-sys-color-on-surface) 12%, var(--mtrl-sys-color-surface-container-highest));
 }
 .appbar-activity {
@@ -172,6 +172,26 @@ main:focus { outline: none; }
   min-height: 184px;
   padding: 12px;
   color: var(--entry-content);
+}
+:where(button, a.entry-slot, a.external-card, a.appbar-back, a.appbar-activity-link,
+  a.drawer-locale-pill, .preference-links li > a, .doc-search-results a, a.activity-item, a.release-source,
+  m-button, m-icon-button, m-navigation-drawer, m-menu, m-search) {
+  -webkit-tap-highlight-color: transparent;
+}
+.site-ripple-positioned { position: relative; }
+.site-ripple-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.site-ripple-layer--static { background: color-mix(in srgb, currentColor 10%, transparent); }
+.site-ripple-wave {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .1;
 }
 .entry-icon { margin-bottom: 20px; }
 .entry-icon svg { width: 28px; height: 28px; }
@@ -302,4 +322,49 @@ main:focus { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .entry-shape, .entry-arrow { transition: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-doc-transition] { scroll-behavior: auto; }
+  :root[data-doc-transition] main#main {
+    view-transition-name: doc-content;
+  }
+  :root[data-doc-transition] .site-header {
+    view-transition-name: doc-header;
+  }
+  ::view-transition { pointer-events: none; }
+  ::view-transition-group(root),
+  ::view-transition-group(doc-header),
+  ::view-transition-group(doc-content),
+  ::view-transition-new(root),
+  ::view-transition-new(doc-header) { animation: none; }
+  ::view-transition-old(root),
+  ::view-transition-old(doc-header) { display: none; }
+  ::view-transition-group(doc-header) { z-index: 2; }
+  ::view-transition-group(doc-content) { z-index: 1; }
+  ::view-transition-old(doc-content),
+  ::view-transition-new(doc-content) { mix-blend-mode: normal; }
+  ::view-transition-old(doc-content) {
+    animation: 160ms ease-in both doc-exit;
+  }
+  ::view-transition-new(doc-content) {
+    animation: 160ms ease-out both doc-enter;
+  }
+  :root[data-doc-transition="forward"]::view-transition-old(doc-content) { --doc-shift: -16px; }
+  :root[data-doc-transition="forward"]::view-transition-new(doc-content) { --doc-shift: 16px; }
+  :root[data-doc-transition="back"]::view-transition-old(doc-content) { --doc-shift: 16px; }
+  :root[data-doc-transition="back"]::view-transition-new(doc-content) { --doc-shift: -16px; }
+  :root:is([data-doc-transition="forward"], [data-doc-transition="back"])::view-transition-old(doc-content),
+  :root:is([data-doc-transition="forward"], [data-doc-transition="back"])::view-transition-new(doc-content) {
+    animation-duration: 220ms;
+  }
+}
+
+@keyframes doc-enter {
+  from { opacity: 0; transform: translateX(var(--doc-shift, 0px)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes doc-exit {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(var(--doc-shift, 0px)); }
 }

@@ -134,7 +134,7 @@ onUnmounted(() => {
           :aria-label="hasParent ? t.header.backToParent : t.header.backToHome"
           :title="hasParent ? t.header.backToParent : t.header.backToHome"
         >
-          <span aria-hidden="true" v-html="backIcon" />
+          <span class="appbar-back-surface" aria-hidden="true" v-html="backIcon" />
         </a>
       </template>
       <h1 v-if="home" class="appbar-title"><span class="brand-wordmark">uwuAOSP</span></h1>
@@ -241,6 +241,8 @@ onUnmounted(() => {
 
 <style scoped>
 .appbar-locale-trigger {
+  /* Keep the ripple anchored after the pressed state ends and the menu opens. */
+  position: relative;
   margin: 0;
   background: transparent;
   cursor: pointer;

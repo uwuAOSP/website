@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useData, withBase } from 'vitepress'
+import { useData, useRouter, withBase } from 'vitepress'
 import { MNavigationDrawer, MNavigationDrawerItem } from 'material/vue'
 import bookIcon from '@material-design-icons/svg/outlined/menu_book.svg?raw'
 import appsIcon from '@material-design-icons/svg/outlined/apps.svg?raw'
@@ -15,6 +15,7 @@ import kernelIcon from '@material-design-icons/svg/outlined/memory.svg?raw'
 import { localizePath, messages, resolveLocale } from './i18n'
 
 const { page, localeIndex } = useData()
+const router = useRouter()
 const emit = defineEmits<{ navigate: [] }>()
 const icon = (svg: string) => svg.replace('<svg ', '<svg fill="currentColor" ')
 
@@ -79,6 +80,19 @@ function href(file: string) {
   const clean = `/${file.replace(/\/index\.md$/, '/').replace(/\.md$/, '.html')}`
   return withBase(localizePath(clean, locale.value))
 }
+
+function followLink(event: MouseEvent) {
+  if (event.defaultPrevented || event.button !== 0 ||
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  // VitePress sees the drawer host rather than its link across the shadow root.
+  const link = event.composedPath().find(node => node instanceof HTMLAnchorElement)
+  if (!link?.href || link.hasAttribute('target') || link.hasAttribute('download')) return
+  const target = new URL(link.href)
+  if (target.origin !== location.origin) return
+  event.preventDefault()
+  emit('navigate')
+  if (target.href !== location.href) void router.go(target.href)
+}
 </script>
 
 <template>
@@ -89,7 +103,7 @@ function href(file: string) {
     width="100%"
     :value="activeValue"
     open
-    @change="emit('navigate')"
+    @click="followLink"
   >
     <MNavigationDrawerItem
       value="project-docs/index.md"

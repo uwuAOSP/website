@@ -5,6 +5,8 @@
 
 import type { Theme } from 'vitepress'
 import Layout from './Layout.vue'
+import { setupDocTransitions } from './docTransitions'
+import { setupSiteRipple } from './siteRipple'
 import '@fontsource-variable/google-sans'
 import '@fontsource-variable/jetbrains-mono'
 import '@fontsource-variable/outfit'
@@ -15,4 +17,8 @@ import './style.css'
 
 export default {
   Layout,
+  enhanceApp(context) {
+    setupDocTransitions(context)
+    setupSiteRipple()
+  },
 } satisfies Theme
