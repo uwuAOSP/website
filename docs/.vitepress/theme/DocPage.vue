@@ -9,7 +9,12 @@ const { frontmatter } = useData()
 </script>
 
 <template>
-  <main id="main" class="doc-content" tabindex="-1" :lang="frontmatter.contentLang">
+  <main
+    id="main"
+    class="doc-content"
+    tabindex="-1"
+    :lang="frontmatter.contentLang"
+  >
     <Content />
   </main>
 </template>
@@ -47,6 +52,88 @@ const { frontmatter } = useData()
 .doc-content :deep(h2:hover .header-anchor),
 .doc-content :deep(h3:hover .header-anchor),
 .doc-content :deep(.header-anchor:focus-visible) { opacity: 1; }
+.doc-content :deep(h2:has(+ .preference-links)) {
+  margin: 16px 0 0;
+  padding: 8px;
+  color: var(--mtrl-sys-color-primary);
+  font-size: .875rem;
+}
+.doc-content :deep(h2:first-child:has(+ .preference-links)) { margin-top: 0; }
+.doc-content :deep(.preference-links > ul) {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+}
+.doc-content :deep(.preference-links > ul > li) {
+  --preference-start: 4px;
+  --preference-end: 4px;
+  margin: 0;
+  list-style: none;
+}
+.doc-content :deep(.preference-links > ul > li:first-child) { --preference-start: 20px; }
+.doc-content :deep(.preference-links > ul > li:last-child) { --preference-end: 20px; }
+.doc-content :deep(.preference-links > ul > li > a) {
+  --preference-surface: light-dark(var(--mtrl-sys-color-surface-container), var(--mtrl-sys-color-surface-bright));
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px 20px;
+  border-radius: var(--preference-start) var(--preference-start) var(--preference-end) var(--preference-end);
+  background: var(--mtrl-sys-color-surface-container);
+  background: var(--preference-surface);
+  color: var(--mtrl-sys-color-on-surface);
+  font-weight: 400;
+  text-decoration: none;
+}
+.doc-content :deep(.preference-links small) {
+  display: block;
+  color: var(--mtrl-sys-color-on-surface-variant);
+  font-size: .875rem;
+}
+.doc-content :deep(.preference-links a[href$="/privacy.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/shield.svg'); }
+.doc-content :deep(.preference-links a[href$="/appearance.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/palette.svg'); }
+.doc-content :deep(.preference-links a[href$="/audio.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/volume_up.svg'); }
+.doc-content :deep(.preference-links a[href$="/suggestions.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/auto_awesome.svg'); }
+.doc-content :deep(.preference-links a[href$="/updates.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/system_update.svg'); }
+.doc-content :deep(.preference-links a[href$="/prism.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/text_snippet.svg'); }
+.doc-content :deep(.preference-links a[href$="/tutorials/background.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/battery_saver.svg'); }
+.doc-content :deep(.preference-links a[href$="/external-desktop.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/desktop_windows.svg'); }
+.doc-content :deep(.preference-links a[href$="/building/"]) { --preference-icon: url('@material-design-icons/svg/outlined/construction.svg'); }
+.doc-content :deep(.preference-links a[href$="/en/background.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/language.svg'); }
+.doc-content :deep(.preference-links a[href$="/ota-json.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/download.svg'); }
+.doc-content :deep(.preference-links a[href$="/soong-only.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/account_tree.svg'); }
+.doc-content :deep(.preference-links a[href$="/kernel/"]) { --preference-icon: url('@material-design-icons/svg/outlined/memory.svg'); }
+.doc-content :deep(.preference-links a[href$="/migration.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/swap_horiz.svg'); }
+.doc-content :deep(.preference-links a[href$="/configuration.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/tune.svg'); }
+.doc-content :deep(.preference-links a[href$="/troubleshooting.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/build_circle.svg'); }
+.doc-content :deep(.preference-links > ul > li > a)::before {
+  content: '';
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background: var(--mtrl-sys-color-on-surface-variant);
+  mask: var(--preference-icon, url('@material-design-icons/svg/outlined/description.svg')) center / contain no-repeat;
+}
+.doc-content :deep(.preference-links > ul > li > a)::after {
+  content: '';
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-inline-start: auto;
+  background: var(--mtrl-sys-color-on-surface-variant);
+  mask: url('@material-design-icons/svg/outlined/chevron_right.svg') center / contain no-repeat;
+}
+@media (hover: hover) {
+  .doc-content :deep(.preference-links > ul > li > a:hover) {
+    background: color-mix(in srgb, var(--preference-surface), var(--mtrl-sys-color-on-surface) 8%);
+  }
+}
+.doc-content :deep(.preference-links > ul > li > a:focus-visible) {
+  outline: 2px solid var(--mtrl-sys-color-primary);
+  outline-offset: -2px;
+}
 .doc-content :deep(blockquote) {
   margin: 16px 0;
   padding-inline-start: 16px;
@@ -162,8 +249,18 @@ const { frontmatter } = useData()
 @media (prefers-color-scheme: dark) {
   :global(:root:not([data-theme-mode="light"]) .doc-content pre span) { color: var(--shiki-dark, inherit); }
 }
+@media (width <= 900px) {
+  .doc-content { width: calc(100% - 48px); }
+  .doc-content :deep(.preference-links),
+  .doc-content :deep(.github-alert),
+  .doc-content :deep(div[class*="language-"]:not(.github-alert *, blockquote *, li *)) {
+    margin-inline: -8px;
+  }
+  /* Keep the uwu-sdk preference icon spacing on mobile. */
+  .doc-content :deep(.preference-links > ul > li > a)::before { margin-inline-end: 8px; }
+}
 @media (max-width: 700px) {
-  .doc-content { width: calc(100% - 32px); margin-top: 12px; }
+  .doc-content { margin-top: 12px; }
   .doc-content :deep(h2), .doc-content :deep(h3) { scroll-margin-top: 96px; }
 }
 </style>

@@ -24,9 +24,13 @@ Legacy kernel module configuration scatters module installation targets and load
 > [!TIP] Start with uwuCLI
 > uwuCLI reads existing device configuration, generates the corresponding `uwu_kernel` declaration, and reports items that cannot be converted automatically.
 
-- [Migration Guide](migration.md): convert device configuration and hook into the build.
-- [Configuration Reference](configuration.md): common properties and output references for manual tuning.
-- [Troubleshooting](troubleshooting.md): solutions for common build and module issues.
+<div class="preference-links">
+
+- [<span>Migration Guide<small>convert device configuration and hook into the build.</small></span>](migration.md)
+- [<span>Configuration Reference<small>common properties and output references for manual tuning.</small></span>](configuration.md)
+- [<span>Troubleshooting<small>solutions for common build and module issues.</small></span>](troubleshooting.md)
+
+</div>
 
 ## Verified Devices
 

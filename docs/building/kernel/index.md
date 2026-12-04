@@ -25,9 +25,13 @@ Legacy kernel module 配置将 module 的安装位置和加载列表分散在多
 > [!TIP] 先用 uwuCLI 迁移
 > uwuCLI 会读取现有设备配置，生成对应的 `uwu_kernel` 配置，并报告无法自动转换的项目。
 
-- [迁移指南](migration.md)：转换设备配置并接入构建。
-- [配置参考](configuration.md)：手动调整时使用的常用属性和输出引用。
-- [故障排查](troubleshooting.md)：出现对应问题时查阅。
+<div class="preference-links">
+
+- [<span>迁移指南<small>转换设备配置并接入构建。</small></span>](migration.md)
+- [<span>配置参考<small>手动调整时使用的常用属性和输出引用。</small></span>](configuration.md)
+- [<span>故障排查<small>出现对应问题时查阅。</small></span>](troubleshooting.md)
+
+</div>
 
 ## 已有设备
 

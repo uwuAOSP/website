@@ -50,6 +50,10 @@ meow otapackage
 
 ## 相关文档
 
+<div class="preference-links">
+
 - [配置设备 OTA 更新源](ota-json.md)
 - [Soong-only](soong-only.md)
 - [uwu_kernel](kernel/index.md)
+
+</div>

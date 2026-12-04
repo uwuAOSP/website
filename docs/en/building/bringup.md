@@ -65,5 +65,9 @@ Enabling Soong-only is not required to boot uwuAOSP.
 
 uwuCLI can convert firmware image integration and assist with kernel build migration. See:
 
+<div class="preference-links">
+
 - [Soong-only](soong-only.md)
 - [Migrating from legacy kernel build to uwu_kernel](kernel/migration.md)
+
+</div>

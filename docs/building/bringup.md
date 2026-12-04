@@ -65,5 +65,9 @@ meow otapackage
 
 uwuCLI 可以转换固件镜像集成方式，并协助迁移内核构建。相关说明见：
 
+<div class="preference-links">
+
 - [Soong-only](soong-only.md)
 - [从 legacy kernel build 迁移到 uwu_kernel](kernel/migration.md)
+
+</div>
