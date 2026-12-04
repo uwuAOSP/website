@@ -85,3 +85,34 @@ test('continues recording merged PRs separately from their commits', async t => 
   assert.equal(rows().length, 3)
   assert.equal(rows().filter(row => row.kind === 'merge').length, 1)
 })
+
+test('records only submitted approvals and links to the review', async t => {
+  const { db, send, rows } = await fixture(t)
+  const payload = {
+    action: 'submitted', pull_request: { number: 42, title: 'PR title' },
+    review: { id: 99, state: 'approved', submitted_at: historicalDate },
+  }
+  for (const state of ['commented', 'changes_requested']) {
+    await send({ ...payload, review: { ...payload.review, state } }, 'pull_request_review')
+  }
+  await send({ ...payload, action: 'edited' }, 'pull_request_review')
+  assert.equal(rows().length, 0)
+  await send(payload, 'pull_request_review')
+  await send(payload, 'pull_request_review')
+  assert.deepEqual(rows().map(row => [row.kind, row.title]), [['pr-approve', 'PR title']])
+  assert.equal(db.prepare('SELECT path FROM activity').get().path, '/pull/42#pullrequestreview-99')
+})
+
+test('records each unmerged closure once and does not label a merge as a closure', async t => {
+  const { send, rows } = await fixture(t)
+  const pr = { number: 42, title: 'PR title', merged: false, closed_at: historicalDate }
+  await send({ action: 'reopened', pull_request: pr }, 'pull_request')
+  assert.equal(rows().length, 0)
+  await send({ action: 'closed', pull_request: pr }, 'pull_request')
+  await send({ action: 'closed', pull_request: pr }, 'pull_request')
+  await send({ action: 'closed', pull_request: { ...pr, closed_at: '2026-11-28T00:00:00Z' } }, 'pull_request')
+  await send({ action: 'closed', pull_request: {
+    ...pr, merged: true, merged_at: '2026-11-29T00:00:00Z', merge_commit_sha: head,
+  } }, 'pull_request')
+  assert.deepEqual(rows().map(row => row.kind), ['pr-close', 'pr-close', 'merge'])
+})

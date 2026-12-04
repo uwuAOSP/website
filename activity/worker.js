@@ -6,7 +6,7 @@
 import { commitActivity, commitSha, insertCommit } from './commits.js'
 
 const org = 'uwuAOSP'
-const kinds = ['release', 'merge', 'push', 'issue-open', 'issue-close']
+const kinds = ['release', 'merge', 'pr-approve', 'pr-close', 'push', 'issue-open', 'issue-close']
 const repoName = /^[a-z0-9_.-]{1,100}$/i
 const maxBodyBytes = 2 * 1024 * 1024
 const pageSize = 30
@@ -60,15 +60,24 @@ function pushActivities(payload) {
 
 function activityFrom(event, payload) {
   let kind, key, title, path, date, revision
-  if (event === 'pull_request' && payload.action === 'closed' && payload.pull_request?.merged) {
+  if (event === 'pull_request' && payload.action === 'closed') {
     const pr = payload.pull_request
-    if (!Number.isSafeInteger(pr.number)) return
-    kind = 'merge'
-    key = pr.number
+    if (!Number.isSafeInteger(pr?.number) || typeof pr.merged !== 'boolean') return
+    kind = pr.merged ? 'merge' : 'pr-close'
+    key = pr.merged ? pr.number : `${pr.number}-${toIso(pr.closed_at)}`
     title = pr.title
     path = `/pull/${pr.number}`
-    date = pr.merged_at
-    revision = commitSha.test(pr.merge_commit_sha) ? pr.merge_commit_sha : null
+    date = pr.merged ? pr.merged_at : pr.closed_at
+    revision = pr.merged && commitSha.test(pr.merge_commit_sha) ? pr.merge_commit_sha : null
+  } else if (event === 'pull_request_review' && payload.action === 'submitted' && payload.review?.state === 'approved') {
+    const pr = payload.pull_request
+    const review = payload.review
+    if (!Number.isSafeInteger(pr?.number) || !Number.isSafeInteger(review.id)) return
+    kind = 'pr-approve'
+    key = review.id
+    title = pr.title
+    path = `/pull/${pr.number}#pullrequestreview-${review.id}`
+    date = review.submitted_at
   } else if (event === 'issues' && ['opened', 'closed'].includes(payload.action) && payload.issue) {
     const issue = payload.issue
     if (!Number.isSafeInteger(issue.number)) return

@@ -12,6 +12,8 @@ import searchSubmitIcon from '@material-design-icons/svg/outlined/arrow_forward.
 import arrowBackIcon from '@material-design-icons/svg/outlined/arrow_back.svg?raw'
 import releaseIcon from '@material-design-icons/svg/outlined/new_releases.svg?raw'
 import mergeIcon from '@material-design-icons/svg/outlined/merge_type.svg?raw'
+import approvalIcon from '@material-design-icons/svg/outlined/fact_check.svg?raw'
+import prClosedIcon from '@material-design-icons/svg/outlined/cancel.svg?raw'
 import commitIcon from '@material-design-icons/svg/outlined/commit.svg?raw'
 import issueIcon from '@material-design-icons/svg/outlined/assignment.svg?raw'
 import closedIcon from '@material-design-icons/svg/outlined/task_alt.svg?raw'
@@ -25,6 +27,8 @@ const langTag = computed(() => messages[locale.value].langTag)
 const activityIcons = {
   release: releaseIcon,
   merge: mergeIcon,
+  'pr-approve': approvalIcon,
+  'pr-close': prClosedIcon,
   push: commitIcon,
   'issue-open': issueIcon,
   'issue-close': closedIcon,

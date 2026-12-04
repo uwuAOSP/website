@@ -92,6 +92,8 @@ export const messages = {
       types: {
         release: '发布版本',
         merge: '合并 PR',
+        'pr-approve': '批准 PR',
+        'pr-close': '关闭 PR（未合并）',
         push: '推送提交',
         'issue-open': '新建 Issue',
         'issue-close': '关闭 Issue',
@@ -177,6 +179,8 @@ export const messages = {
       types: {
         release: 'Release',
         merge: 'Merged PR',
+        'pr-approve': 'Approved PR',
+        'pr-close': 'Closed PR without merging',
         push: 'Push',
         'issue-open': 'Opened issue',
         'issue-close': 'Closed issue',

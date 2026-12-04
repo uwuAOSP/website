@@ -9,10 +9,11 @@ import { join } from 'node:path'
 import { commitActivity, commitSha, insertCommit } from './commits.js'
 
 const [output, mode, ...extra] = process.argv.slice(2)
-if (!output || (mode && mode !== '--commits-only') || extra.length) {
-  throw new Error('Usage: node backfill.mjs <new output directory> [--commits-only]')
+if (!output || (mode && !['--commits-only', '--pr-events-only'].includes(mode)) || extra.length) {
+  throw new Error('Usage: node backfill.mjs <new output directory> [--commits-only | --pr-events-only]')
 }
 const commitsOnly = mode === '--commits-only'
+const prEventsOnly = mode === '--pr-events-only'
 
 const org = 'uwuAOSP'
 const origin = 'https://api.github.com'
@@ -130,10 +131,28 @@ async function collect(repo) {
     return rows
   }
 
-  for await (const pr of list(`${root}/pulls`, { state: 'closed', sort: 'updated', direction: 'desc' })) {
+  for await (const pr of list(`${root}/pulls`, { state: 'all', sort: 'updated', direction: 'desc' })) {
     if (iso(pr.updated_at) < since) break
-    if (pr.merged_at) add('merge', pr.number, pr.title, `/pull/${pr.number}`, pr.merged_at, pr.merge_commit_sha)
+    const path = `/pull/${pr.number}`
+    if (!prEventsOnly && pr.merged_at) add('merge', pr.number, pr.title, path, pr.merged_at, pr.merge_commit_sha)
+    for await (const review of list(`${root}/pulls/${pr.number}/reviews`)) {
+      if (review.state === 'APPROVED' && review.user?.type !== 'Bot') {
+        add('pr-approve', review.id, pr.title, `${path}#pullrequestreview-${review.id}`, review.submitted_at)
+      }
+    }
+    const closures = []
+    for await (const event of list(`${root}/issues/${pr.number}/timeline`)) {
+      if (event.event === 'closed') closures.push(event)
+    }
+    // GitHub also emits a final close when merging; earlier closures can be real.
+    if (pr.merged_at) closures.pop()
+    for (const event of closures) {
+      if (event.actor?.type !== 'Bot') {
+        add('pr-close', `${pr.number}-${iso(event.created_at)}`, pr.title, path, event.created_at)
+      }
+    }
   }
+  if (prEventsOnly) return rows
 
   if (repo.has_issues) {
     for await (const issue of list(`${root}/issues`, { state: 'all', since })) {
