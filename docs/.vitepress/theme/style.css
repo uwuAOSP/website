@@ -28,16 +28,6 @@ body {
   padding: var(--site-safe-top) env(safe-area-inset-right, 0px)
     var(--site-safe-bottom) env(safe-area-inset-left, 0px);
 }
-/* Paint behind the system gesture handle without putting controls there. */
-body::after {
-  content: '';
-  position: fixed;
-  inset: auto 0 0;
-  height: env(safe-area-inset-bottom, 0px);
-  z-index: 6;
-  background: var(--mtrl-sys-color-surface);
-  pointer-events: none;
-}
 a { color: inherit; }
 pre, code { font-family: "JetBrains Mono Variable", "Noto Sans Mono CJK SC", ui-monospace, monospace; }
 svg { display: block; width: 24px; height: 24px; fill: currentColor; }
