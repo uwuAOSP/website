@@ -58,10 +58,10 @@ async function readReleaseFile(root: string, version: string, file: 'zh-CN.md' |
 async function readReleases(root: string): Promise<ChangelogData> {
   const versions = (await readdir(join(root, 'releases'), { withFileTypes: true }))
     .filter(entry => entry.isDirectory() && /^\d+\.\d+\.\d+$/.test(entry.name) &&
-      versionOrder.compare(entry.name, '17.0.100') > 0)
+      versionOrder.compare(entry.name, '17.0.100') >= 0)
     .map(entry => entry.name)
 
-  if (!versions.length) throw new Error('No changelog versions after 17.0.100')
+  if (!versions.length) throw new Error('No changelog versions at or after 17.0.100')
 
   const zh = await Promise.all(versions.map(version => readReleaseFile(root, version, 'zh-CN.md')))
   zh.sort((a, b) => b.date.localeCompare(a.date) || versionOrder.compare(b.version, a.version))
