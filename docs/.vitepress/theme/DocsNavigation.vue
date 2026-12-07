@@ -22,11 +22,7 @@ const icon = (svg: string) => svg.replace('<svg ', '<svg fill="currentColor" ')
 const locale = computed(() => resolveLocale(localeIndex.value))
 const t = computed(() => messages[locale.value].docsNav)
 
-const activeValue = computed(() => {
-  const raw = (page.value.relativePath ?? '').replace(/^en\//, '')
-  if (raw === 'project-docs/en/background.md') return 'project-docs/tutorials/background.md'
-  return raw
-})
+const activeValue = computed(() => (page.value.relativePath ?? '').replace(/^en\//, ''))
 
 const groups = computed(() => [
   {

@@ -29,11 +29,6 @@ export function localizePath(path: string, locale: Locale): string {
 export function localePathFor(relativePath: string | undefined, target: Locale): string {
   const raw = (relativePath ?? 'index.md').replace(/^\/+/, '')
 
-  // Map legacy standalone English background doc to its mirrored tutorial path
-  if (raw === 'project-docs/en/background.md') {
-    return target === 'en' ? '/en/project-docs/tutorials/background.html' : '/project-docs/tutorials/background.html'
-  }
-
   const stripped = raw.replace(/^en\//, '')
   let clean: string
   if (stripped === 'index.md') {

@@ -36,11 +36,3 @@ SPDX-License-Identifier: Apache-2.0
 - [源码同步、OTA 构建与设备移植](../building/index.md)
 
 </div>
-
-## English
-
-<div class="preference-links">
-
-- [Background management](en/background.md)
-
-</div>

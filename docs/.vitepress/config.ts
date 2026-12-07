@@ -32,8 +32,7 @@ export default defineConfig({
       options: {
         miniSearch: { options: docSearchOptions },
         _render(source, env, md) {
-          if (!/^(en\/)?(project-docs|building)\//.test(env.relativePath) ||
-              env.relativePath === 'project-docs/en/background.md') return ''
+          if (!/^(en\/)?(project-docs|building)\//.test(env.relativePath)) return ''
           const html = md.render(source, env)
           if (env.frontmatter?.search === false) return ''
           // VitePress indexes from the first heading. Our page title lives in

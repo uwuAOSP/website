@@ -106,7 +106,6 @@ const showSearch = computed(() => /^(en\/)?project-docs\/index\.md$/.test(page.v
 .doc-content :deep(.preference-links a[href$="/tutorials/background.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/battery_saver.svg'); }
 .doc-content :deep(.preference-links a[href$="/external-desktop.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/desktop_windows.svg'); }
 .doc-content :deep(.preference-links a[href$="/building/"]) { --preference-icon: url('@material-design-icons/svg/outlined/construction.svg'); }
-.doc-content :deep(.preference-links a[href$="/en/background.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/language.svg'); }
 .doc-content :deep(.preference-links a[href$="/ota-json.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/download.svg'); }
 .doc-content :deep(.preference-links a[href$="/soong-only.html"]) { --preference-icon: url('@material-design-icons/svg/outlined/account_tree.svg'); }
 .doc-content :deep(.preference-links a[href$="/kernel/"]) { --preference-icon: url('@material-design-icons/svg/outlined/memory.svg'); }
