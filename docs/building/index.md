@@ -53,6 +53,7 @@ meow otapackage
 <div class="preference-links">
 
 - [配置设备 OTA 更新源](ota-json.md)
+- [配置自定义分区的 AVB 描述符](avb-custom-partitions.md)
 - [Soong-only](soong-only.md)
 - [uwu_kernel](kernel/index.md)
 

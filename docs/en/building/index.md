@@ -53,6 +53,7 @@ meow otapackage
 <div class="preference-links">
 
 - [Configure a device OTA update source](ota-json.md)
+- [Configure AVB descriptors for custom partitions](avb-custom-partitions.md)
 - [Soong-only](soong-only.md)
 - [uwu_kernel](kernel/index.md)
 
